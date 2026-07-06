@@ -6,6 +6,8 @@ import "./globals.css";
 import { AuthProvider } from "@/providers/auth-provider";
 import { getAuthMode } from "@/lib/auth/auth-mode";
 import { GATEWAY_API_URL, IS_CLOUD } from "@/lib/env";
+import { headers } from "next/headers";
+import { PrefixProvider } from "@/lib/proxy/prefix-context";
 import { QueryProvider } from "@/providers/query-provider";
 import { ThemeProvider } from "@/providers/theme-provider";
 import { Toaster } from "@onecli/ui/components/sonner";
@@ -46,12 +48,14 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   const authMode = getAuthMode();
+  const requestHeaders = await headers();
+  const proxyPrefix = requestHeaders.get("x-forwarded-prefix") ?? "";
 
   return (
     <html lang="en" suppressHydrationWarning className="bg-background">
@@ -59,7 +63,7 @@ export default function RootLayout({
         <head>
           <script
             dangerouslySetInnerHTML={{
-              __html: `window.__GATEWAY_API_URL__=${JSON.stringify(GATEWAY_API_URL)}`,
+              __html: `window.__GATEWAY_API_URL__=${JSON.stringify(GATEWAY_API_URL)};window.__PROXY_PREFIX__=${JSON.stringify(proxyPrefix)}`,
             }}
           />
         </head>
@@ -68,6 +72,7 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} ${sourceSerif.variable}`}
         suppressHydrationWarning
       >
+        <PrefixProvider prefix={proxyPrefix}>
         <AuthProvider authMode={authMode}>
           <QueryProvider>
             <ThemeProvider
@@ -82,6 +87,7 @@ export default function RootLayout({
             </ThemeProvider>
           </QueryProvider>
         </AuthProvider>
+        </PrefixProvider>
       </body>
     </html>
   );

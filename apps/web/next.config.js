@@ -123,6 +123,14 @@ const ONPREM_SLIM_ALIASES = {
   ...ONPREM_ENTITLEMENT_ALIASES,
 };
 
+const PROXY_PREFIX_ALIASES = process.env.ONECLI_PROXY_PREFIX
+  ? {
+      "next/link": "@/lib/proxy/prefixed-link",
+      "next/navigation": "@/lib/proxy/prefixed-navigation",
+      "next/image": "@/lib/proxy/prefixed-image",
+    }
+  : {};
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: "standalone",
@@ -140,13 +148,16 @@ const nextConfig = {
       : "http://localhost:10255",
   },
   turbopack: {
-    resolveAlias: isCloud
-      ? CLOUD_ALIASES
-      : isOnpremFull
-        ? ONPREM_FULL_ALIASES
-        : isOnpremSlim
-          ? ONPREM_SLIM_ALIASES
-          : {},
+    resolveAlias: {
+      ...(isCloud
+        ? CLOUD_ALIASES
+        : isOnpremFull
+          ? ONPREM_FULL_ALIASES
+          : isOnpremSlim
+            ? ONPREM_SLIM_ALIASES
+            : {}),
+      ...PROXY_PREFIX_ALIASES,
+    },
   },
   async rewrites() {
     // Cloud and onprem-full ship the OSS bare dashboard routes too (they may only add
