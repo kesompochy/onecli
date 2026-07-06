@@ -4,7 +4,7 @@
 # ──────────────────────────────────────────────
 # Stage 1a: Install cargo-chef
 # ──────────────────────────────────────────────
-FROM rust:1-alpine AS chef
+FROM --platform=linux/amd64 rust:1-alpine AS chef
 RUN apk add --no-cache musl-dev pkgconfig openssl-dev openssl-libs-static && cargo install cargo-chef
 WORKDIR /build
 
@@ -27,7 +27,7 @@ RUN cargo build --release
 # ──────────────────────────────────────────────
 # Stage 2: Prepare Node.js base
 # ──────────────────────────────────────────────
-FROM node:22-alpine AS base
+FROM --platform=linux/amd64 node:22-alpine AS base
 RUN corepack enable && corepack prepare pnpm@9.0.0 --activate
 WORKDIR /app
 
@@ -60,14 +60,14 @@ COPY --from=deps /app/ .
 COPY --from=pruner /app/out/full/ .
 RUN pnpm --filter @onecli/db generate
 # Dummy DATABASE_URL satisfies Prisma during static page generation
-RUN --mount=type=cache,target=/app/apps/web/.next/cache \
-    DATABASE_URL="postgresql://build:build@localhost/build" \
+ENV NEXT_PUBLIC_BASE_PATH="/__ONECLI_BASE_PATH__"
+RUN DATABASE_URL="postgresql://build:build@localhost/build" \
     pnpm build --filter=@onecli/web
 
 # ──────────────────────────────────────────────
 # Stage 6: Production runner
 # ──────────────────────────────────────────────
-FROM node:22-alpine AS runner
+FROM --platform=linux/amd64 node:22-alpine AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production

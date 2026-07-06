@@ -62,5 +62,20 @@ GATEWAY_PID=$!
 # Graceful shutdown: stop both processes on SIGTERM
 trap "kill $GATEWAY_PID 2>/dev/null; wait $GATEWAY_PID 2>/dev/null; exit 0" TERM INT
 
+# Replace basePath placeholder with actual value if ONECLI_BASE_PATH is set.
+# The image is built with basePath="/__ONECLI_BASE_PATH__" as a placeholder.
+# At startup, replace this placeholder in client bundles and server config
+# so the same image works for any basePath without rebuilding.
+if [ -n "$ONECLI_BASE_PATH" ]; then
+  echo "Applying basePath: $ONECLI_BASE_PATH"
+  find /app/apps/web/.next/static -name '*.js' -exec \
+    sed -i "s|/__ONECLI_BASE_PATH__|$ONECLI_BASE_PATH|g" {} +
+  if [ -f /app/apps/web/.next/required-server-files.json ]; then
+    sed -i "s|/__ONECLI_BASE_PATH__|$ONECLI_BASE_PATH|g" /app/apps/web/.next/required-server-files.json
+  fi
+  find /app/apps/web/.next/server -name '*.js' -exec \
+    sed -i "s|/__ONECLI_BASE_PATH__|$ONECLI_BASE_PATH|g" {} +
+fi
+
 # Start Next.js (foreground)
 exec node apps/web/server.js
